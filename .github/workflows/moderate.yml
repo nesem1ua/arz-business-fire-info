@@ -1,0 +1,119 @@
+name: Изменить огонёк
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: ID бизнеса
+        type: string
+        required: true
+      current:
+        description: Текущий огонёк (0 — неизвестно)
+        type: string
+        required: true
+      fire:
+        description: Новый огонёк от 1 до 5 (0 — снять оценку)
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.event.repository.owner.type == 'User' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Сверить прежнюю оценку и опубликовать новую
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          import time
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          repo = event["repository"]
+          owner = repo["owner"]
+          branch = repo["default_branch"]
+          if (os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch"
+                  or os.environ["GITHUB_REPOSITORY"] != repo["full_name"]
+                  or os.environ["GITHUB_REF"] != "refs/heads/" + branch
+                  or owner["type"] != "User" or owner["id"] != event["sender"]["id"]
+                  or str(owner["id"]) != os.environ["GITHUB_ACTOR_ID"]
+                  or owner["login"].lower() != os.environ["GITHUB_TRIGGERING_ACTOR"].lower()):
+              raise SystemExit("Менять оценку может только владелец из основной ветки.")
+          key, old, new = (event["inputs"][k].strip() for k in ("id", "current", "fire"))
+          if not re.fullmatch(r"0|[1-9][0-9]{0,8}", key):
+              raise SystemExit("Введи числовой ID бизнеса без знака #.")
+          if not all(re.fullmatch(r"[0-5]", value) for value in (old, new)):
+              raise SystemExit("Обе оценки должны быть целыми числами от 0 до 5.")
+          old, new = int(old), int(new)
+          if old == new:
+              raise SystemExit("Оценки совпадают. База не изменилась.")
+
+          def api(payload=None):
+              url = "https://api.github.com/repos/" + repo["full_name"] + "/contents/ratings.json"
+              data = None
+              if payload is None:
+                  url += "?ref=" + quote(branch, safe="")
+              else:
+                  data = json.dumps(payload).encode()
+              request = Request(url, method="GET" if data is None else "PUT", data=data, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+                  "User-Agent": "ArzBusinessFireInfo",
+              })
+              try:
+                  with urlopen(request, timeout=15) as result:
+                      return json.load(result)
+              except HTTPError as exc:
+                  if data is not None and exc.code == 409:
+                      return None
+                  raise SystemExit(f"GitHub API вернул HTTP {exc.code}. Проверь права Actions и файл ratings.json.")
+              except URLError:
+                  raise SystemExit("GitHub API недоступен. Проверь последнюю версию базы перед повтором.")
+
+          # A concurrent write changes the file SHA. Reload and verify the old value again.
+          for attempt in range(4):
+              if attempt:
+                  time.sleep(attempt)
+              blob = api()
+              db = json.loads(base64.b64decode(blob["content"]).decode("utf-8-sig"))
+              if (db.get("version") != 1 or type(db.get("revision")) is not int
+                      or db["revision"] < 0 or not isinstance(db.get("ratings"), dict)
+                      or not db["ratings"] or any(type(v) is not int or v not in range(6)
+                                                  for v in db["ratings"].values())):
+                  raise SystemExit("Неверная структура ratings.json. Запись отменена.")
+              ratings = db["ratings"]
+              if key not in ratings:
+                  raise SystemExit(f"Бизнеса №{key} нет в справочнике.")
+              if ratings[key] != old:
+                  raise SystemExit(f"Заявка устарела. У бизнеса №{key} сейчас {ratings[key]}/5. База не изменилась.")
+              ratings[key] = new
+              db["revision"] += 1
+              data = (json.dumps(db, ensure_ascii=False, indent=2) + "\n").encode()
+              result = api({"branch": branch, "sha": blob["sha"],
+                            "message": f"Бизнес №{key} · {old} → {new}",
+                            "content": base64.b64encode(data).decode("ascii")})
+              if result is not None:
+                  print(f"Бизнес №{key} · {old} → {new} · версия базы {db['revision']}")
+                  break
+          else:
+              raise SystemExit("Ещё одна правка обновила базу. Сверь значения и повтори запуск.")
+          PY
