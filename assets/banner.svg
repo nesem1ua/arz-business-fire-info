@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="310" viewBox="0 0 1280 310" role="img" aria-label="Arz Business Fire Info — карта бизнесов Arizona RP">
+<defs>
+<linearGradient id="o"><stop stop-color="#0b1626"/><stop offset="1" stop-color="#163650"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#92d7ff" opacity=".14"/></pattern>
+<clipPath id="frame"><rect width="1280" height="310" rx="24"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1280" height="310" fill="url(#o)"/><rect width="1280" height="310" fill="url(#grid)"/>
+<g transform="rotate(-17 1020 152)" fill="none" stroke="#2b5672" stroke-width="16" stroke-linejoin="round">
+<path d="M858 -150V386M978 -90V392M1098 -90V380M1218 -100V390M810 28H1340M763 134H1340M798 238H1330M786 342H1350"/>
+<path d="M730 400Q767 217 924 187T1104 91Q1138 46 1330 60" stroke="#122238" stroke-width="38"/>
+<path d="M730 400Q767 217 924 187T1104 91Q1138 46 1330 60" stroke="#5aa8cb" stroke-width="2" stroke-dasharray="9 7"/>
+<g stroke="#0a1828" stroke-width="6"><circle cx="858" cy="134" r="14" fill="#4fc9ff"/><circle cx="978" cy="28" r="14" fill="#c76af6"/><circle cx="1218" cy="238" r="14" fill="#ff4894"/><circle cx="978" cy="238" r="14" fill="#e1edfa"/></g></g>
+<circle cx="1088" cy="130" r="83" fill="#101f31" stroke="#ffb452" stroke-width="2"/><circle cx="1088" cy="130" r="96" fill="none" stroke="#ffb452" stroke-opacity=".35" stroke-width="2"/>
+<g transform="translate(1031 70) scale(1.14)"><path d="M50 6C43 29 18 42 18 63a32 32 0 0 0 64 0c0-21-23-33-32-57Z" fill="#ffac46"/><circle cx="50" cy="63" r="15" fill="#0c1a2b"/><circle cx="50" cy="63" r="6" fill="#ffcf7e"/></g>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="66" y="71" fill="#6de4d3" font-size="18" font-weight="700" letter-spacing="3">ARIZONA RP   /   COMMUNITY 2.0</text>
+<text x="63" y="158" fill="#eff7ff" font-size="66" font-weight="700" letter-spacing="-2">Arz Business <tspan fill="#ffb452">Fire Info</tspan></text>
+<text x="66" y="211" fill="#c5daea" font-size="26">Огоньки и типы бизнесов на карте штата</text>
+<text x="66" y="269" fill="#9bbacd" font-size="19" font-family="Consolas,monospace">/arzfiremap   ·   /findibiz   ·   /bizfire</text></g></g></svg>
